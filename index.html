@@ -54,6 +54,16 @@ h1{font-size:22px;margin:2px 0 16px;font-weight:600;letter-spacing:.01em}
 .streak b{color:var(--gold);font-weight:600;font-size:15px}
 .streak-note{font-size:11.5px;color:var(--muted);opacity:.7;margin-top:5px;padding-left:2px}
 
+/* ── 最近 7 天饮食 ── */
+.mlist{margin-top:-2px}
+.mday{padding:11px 0;border-bottom:1px solid var(--line)}
+.mday:last-child{border-bottom:none;padding-bottom:0}
+.mhead{font-size:13px;color:var(--muted);margin-bottom:7px;letter-spacing:.02em}
+.mline{display:flex;gap:8px;font-size:14px;line-height:1.65;margin:2px 0}
+.mline span{flex:0 0 34px;color:var(--muted);font-size:13px}
+.mline b{flex:1;min-width:0;font-weight:400;color:var(--ink);word-break:break-word}
+.mempty{font-size:13px;color:var(--muted);opacity:.75;line-height:1.7}
+
 /* ── 分区标题 ── */
 .sec{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
 .sec h2{font-size:15px;font-weight:600;margin:0;letter-spacing:.02em}
@@ -84,6 +94,14 @@ h1{font-size:22px;margin:2px 0 16px;font-weight:600;letter-spacing:.01em}
   transition:all .18s ease;
 }
 .tl-body{padding:0 0 16px}
+.tl-meal{
+  display:block;width:100%;box-sizing:border-box;-webkit-appearance:none;
+  margin:9px 0 0;font-size:15px;padding:8px 11px;
+  border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font-family:inherit;outline:none;
+}
+.tl-meal:focus{border-color:var(--accent)}
+.tl-meal::placeholder{color:var(--muted);opacity:.55;font-size:12.5px}
 .anchor .tl-body{padding-top:1px;padding-bottom:14px}
 .anchor .tl-label{font-size:14px;color:var(--muted)}
 .anchor .tl-dot{width:7px;height:7px;border:none;background:var(--line);margin-top:9px}
@@ -210,6 +228,14 @@ details[open] summary::after{content:"－"}
 
 <div class="card">
   <div class="sec">
+    <h2>最近 7 天吃了什么</h2>
+    <span class="tag">自动回看</span>
+  </div>
+  <div class="mlist" id="mealHistory"></div>
+</div>
+
+<div class="card">
+  <div class="sec">
     <h2>体重趋势</h2>
     <span class="tag">最近 8 次</span>
   </div>
@@ -260,7 +286,7 @@ details[open] summary::after{content:"－"}
   不补偿、不自责，第二天照常。
 </div>
 
-<div class="ver">v1.4 · 2026-11-02</div>
+<div class="ver">v1.8 · 2026-12-11</div>
 
 <script>
 (function(){
@@ -287,19 +313,19 @@ details[open] summary::after{content:"－"}
     { t:'07:35', type:'anchor', text:'起床' },
     { t:'08:00', type:'task', id:'walk', sec:'bonus',
       label:'送园绕行，走够 15 分钟', sub:'来回 10 分钟，多绕一圈' },
-    { t:'08:15', type:'task', id:'bf', sec:'bonus',
+    { t:'08:15', type:'task', id:'bf', sec:'bonus', meal:'bf',
       label:'回家先吃早饭，不先坐下', sub:'一个鸡蛋 + 一杯奶，2 分钟' },
     { t:'08:45', type:'anchor', text:'补觉 30 分钟（设闹钟）' },
     { t:'09:30', type:'anchor', text:'开始办公' },
-    { t:'11:30', type:'task', id:'lunch', sec:'bonus',
+    { t:'11:30', type:'task', id:'lunch', sec:'bonus', meal:'lu',
       label:'午饭：一荤一素 + 小份主食', sub:'没有剩饭就吃快手版，看下方折叠' },
     { t:'16:30', type:'anchor', text:'接娃' },
-    { t:'18:00', type:'task', id:'plate', sec:'core',
+    { t:'18:00', type:'task', id:'plate', sec:'core', meal:'di',
       label:'晚饭先给自己盛一盘', sub:'半碗饭 + 1.5 掌蛋白 + 2 拳菜' },
     { t:'19:00', type:'anchor', text:'吃饭：先菜、再肉、最后主食' },
     { t:'21:30', type:'task', id:'wind', sec:'bonus',
       label:'哄睡时不玩手机', sub:'听播客或闭眼，蓝光会让你越刷越精神' },
-    { t:'23:00', type:'task', id:'snack', sec:'core',
+    { t:'23:00', type:'task', id:'snack', sec:'core', meal:'sn',
       label:'宵夜减半，不吃更好', sub:'饮料换无糖；不吃就直接刷牙，之后只喝水' },
     { t:'00:30', type:'task', id:'light', sec:'core',
       label:'关灯睡觉', sub:'设个关灯闹钟，响了就把手机放下' }
@@ -307,20 +333,20 @@ details[open] summary::after{content:"－"}
 
   var WEEKEND_ITEMS = [
     { t:'自然醒', type:'anchor', text:'不用赶时间，跟着孩子起' },
-    { t:'起床后', type:'task', id:'bf', sec:'bonus',
+    { t:'起床后', type:'task', id:'bf', sec:'bonus', meal:'bf',
       label:'一小时内吃早饭，别跳过', sub:'哪怕已经 10 点，也要吃蛋 + 奶' },
     { t:'上午', type:'task', id:'out', sec:'bonus',
       label:'带孩子出门 30 分钟', sub:'公园、超市、遛弯都算，这是周末的运动量' },
-    { t:'12:00', type:'task', id:'free', sec:'bonus',
+    { t:'12:00', type:'task', id:'free', sec:'bonus', meal:'lu',
       label:'午饭吃"放开"的那一顿', sub:'火锅、烧烤、外卖都行，安排在中午，晚上吃清淡' },
     { t:'15:00', type:'task', id:'kid', sec:'bonus',
       label:'不碰孩子的零食', sub:'孩子的零食单独放一个柜子，你不打开' },
-    { t:'18:00', type:'task', id:'plate', sec:'core',
+    { t:'18:00', type:'task', id:'plate', sec:'core', meal:'di',
       label:'晚饭先给自己盛一盘', sub:'半碗饭 + 1.5 掌蛋白 + 2 拳菜' },
     { t:'19:00', type:'anchor', text:'吃饭：先菜、再肉、最后主食' },
     { t:'21:30', type:'task', id:'wind', sec:'bonus',
       label:'哄睡时不玩手机', sub:'周末更容易拖，蓝光会让你越刷越精神' },
-    { t:'23:00', type:'task', id:'snack', sec:'core',
+    { t:'23:00', type:'task', id:'snack', sec:'core', meal:'sn',
       label:'宵夜减半，不吃更好', sub:'饮料换无糖；不吃就直接刷牙，之后只喝水' },
     { t:'01:00', type:'task', id:'light', sec:'core',
       label:'最晚 1 点关灯', sub:'周末可以比工作日晚 1 小时，但不能不设上限' }
@@ -353,6 +379,7 @@ details[open] summary::after{content:"－"}
   var state = {};
   try { state = JSON.parse(localStorage.getItem(PREFIX + dk) || '{}'); } catch(e) { state = {}; }
   state.checks = state.checks || {};
+  state.meals = state.meals || {};
 
   function persist(){
     try { localStorage.setItem(PREFIX + dk, JSON.stringify(state)); } catch(e) {}
@@ -409,6 +436,31 @@ details[open] summary::after{content:"－"}
     return row;
   }
 
+  /* 吃饭时间点旁的小输入框 */
+  var MEAL_PH = {
+    bf: '吃了什么？例：鸡蛋 + 牛奶 + 半个馒头',
+    lu: '吃了什么？例：一荤一素 + 小份饭',
+    di: '吃了什么？例：半碗饭 + 鱼 + 两拳青菜',
+    sn: '没吃就写「没吃」；吃了写份量'
+  };
+
+  function makeMealInput(k){
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'tl-meal';
+    inp.setAttribute('data-meal', k);
+    inp.placeholder = MEAL_PH[k] || '吃了什么';
+    inp.value = state.meals[k] || '';
+    inp.setAttribute('autocomplete', 'off');
+    inp.addEventListener('click', function(e){ e.stopPropagation(); });
+    inp.addEventListener('input', function(){
+      state.meals[k] = inp.value;
+      persist();
+      renderMealHistory();
+    });
+    return inp;
+  }
+
   function renderTimeline(){
     var tl = document.getElementById('timeline');
     tl.innerHTML = '';
@@ -435,6 +487,8 @@ details[open] summary::after{content:"－"}
         row.addEventListener('click', function(){
           stop.classList.toggle('done', !!state.checks[item.id]);
         });
+        // 吃饭时间点旁直接记一句吃了什么
+        if (item.meal) body.appendChild(makeMealInput(item.meal));
       } else {
         body.innerHTML = '<div class="tl-label">' + item.text + '</div>';
       }
@@ -568,6 +622,45 @@ details[open] summary::after{content:"－"}
 
   renderTimeline();
   update();
+
+  /* ───────── 最近 7 天吃了什么 ───────── */
+  var MEALS = [['bf','早饭'], ['lu','午饭'], ['di','晚饭'], ['sn','夜宵']];
+
+  function escHtml(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderMealHistory(){
+    var box = document.getElementById('mealHistory');
+    if (!box) return;
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var out = [];
+    for (var i = 0; i < 7; i++){
+      var day = new Date(today.getTime() - i * 86400000);
+      var s = {};
+      try { s = JSON.parse(localStorage.getItem(PREFIX + keyOf(day)) || '{}') || {}; } catch(e){ s = {}; }
+      var m = s.meals || {};
+      var lines = [];
+      for (var j = 0; j < MEALS.length; j++){
+        var v = String(m[MEALS[j][0]] || '').trim();
+        if (v) lines.push('<div class="mline"><span>' + MEALS[j][1] + '</span><b>' + escHtml(v) + '</b></div>');
+      }
+      if (!lines.length) continue;
+      out.push(
+        '<div class="mday">' +
+          '<div class="mhead">' + (day.getMonth() + 1) + '月' + day.getDate() + '日 · ' +
+            WD[day.getDay()] + (i === 0 ? ' · 今天' : '') + '</div>' +
+          lines.join('') +
+        '</div>'
+      );
+    }
+    box.innerHTML = out.length
+      ? out.join('')
+      : '<div class="mempty">最近 7 天还没有记录。在上面写上今天吃了什么，这里就会自动出现，方便回头看看哪些天吃得乱。</div>';
+  }
+
+  renderMealHistory();
 
   /* ───────── 体重 ───────── */
   var WKEY = PREFIX + 'weights';
